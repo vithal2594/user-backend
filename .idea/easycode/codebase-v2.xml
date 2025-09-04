@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="com.obiscr.chatgpt.settings.EasyCodeState">
+    <option name="projectFiles" value="$PROJECT_DIR$/src/main/java/org/users/config/SwaggerConfig.java;/home/vittal/Downloads/users-backend/src/main/java/org/users/controller/HomeController.java;/home/vittal/Downloads/users-backend/src/main/java/org/users/controller/UserController.java;/home/vittal/Downloads/users-backend/src/main/java/org/users/dto/DummyUser.java;/home/vittal/Downloads/users-backend/src/main/java/org/users/dto/DummyUsersResponse.java;/home/vittal/Downloads/users-backend/src/main/java/org/users/dto/UserDTO.java;/home/vittal/Downloads/users-backend/src/main/java/org/users/entity/User.java;/home/vittal/Downloads/users-backend/src/main/java/org/users/repository/UserRepository.java;/home/vittal/Downloads/users-backend/src/main/java/org/users/service/UserService.java;/home/vittal/Downloads/users-backend/src/main/java/org/users/service/UserServiceImpl.java;/home/vittal/Downloads/users-backend/src/main/java/org/users/UsersBackendApplication.java" />
+  </component>
+</project>
