@@ -1,9 +1,12 @@
 package org.users.service;
 
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheConfig;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cloud.client.circuitbreaker.CircuitBreakerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -15,19 +18,34 @@ import org.users.exception.UserNotFoundException;
 import org.users.repository.UserRepository;
 import reactor.core.publisher.Mono;
 
+import java.time.Duration;
+import java.util.Collections;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @CacheConfig(cacheNames = "users")
 public class UserServiceImpl implements UserService {
 
+    private static final String EXTERNAL_SERVICE = "externalService";
     private final UserRepository userRepository;
     private final WebClient webClient;
+    private final CircuitBreakerFactory circuitBreakerFactory;
 
     @Override
     @CacheEvict(allEntries = true)
     public void loadUsersFromExternalApi() {
+        circuitBreakerFactory.create("loadUsers").run(
+                () -> fetchUsersFromExternalApi(),
+                throwable -> {
+                    log.error("Error fetching users from external API: {}", throwable.getMessage());
+                    return null;
+                });
+    }
+
+    @CircuitBreaker(name = EXTERNAL_SERVICE, fallbackMethod = "fallbackFetchUsers")
+    private Void fetchUsersFromExternalApi() {
         try {
             DummyUsersResponse response = webClient.get()
                     .uri("/users")
@@ -38,7 +56,7 @@ public class UserServiceImpl implements UserService {
                                     clientResponse.statusCode().value()
                             )))
                     .bodyToMono(DummyUsersResponse.class)
-                    .block();
+                    .block(Duration.ofSeconds(5));
 
             if (response != null && response.getUsers() != null) {
                 List<User> users = response.getUsers().stream()
@@ -54,6 +72,7 @@ public class UserServiceImpl implements UserService {
 
                 userRepository.saveAll(users);
             }
+            return null;
         } catch (WebClientResponseException e) {
             throw new ExternalServiceException(
                 "Failed to load users from external service: " + e.getStatusText(),
@@ -67,6 +86,13 @@ public class UserServiceImpl implements UserService {
                 e
             );
         }
+    }
+
+    // Fallback method for circuit breaker
+    private Void fallbackFetchUsers(Exception ex) {
+        log.warn("Using fallback method for fetchUsers. Error: {}", ex.getMessage());
+        // You could return cached data or empty list here if needed
+        return null;
     }
 
     @Override
